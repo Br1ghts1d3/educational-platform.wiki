@@ -1,2 +1,2 @@
 # Diagrams
-[Diagrams](url)
+[AI_Architecture_RAG](url)
