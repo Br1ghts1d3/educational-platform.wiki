@@ -1,5 +1,10 @@
+# AI_Architecture_RAG
 ![AI_Architecture_RAG](https://github.com/user-attachments/assets/ecc22df1-1454-44ee-8bbb-30e593ff78e0)
+
+# Auth_Module
 ![Auth_Module](https://github.com/user-attachments/assets/1f3c47cf-a650-47f2-86cd-d5c44dbcee2f)
+
+# Container_Diagram
 ![Container_Diagram](https://github.com/user-attachments/assets/1888987b-8aba-41c9-9c53-1aba1d3b5429)
 ![Data_Architecture_Diagram](https://github.com/user-attachments/assets/9a470894-eef0-4e89-a0d2-d5c83e657dc7)
 ![Deployment_Architecture](https://github.com/user-attachments/assets/f8388b79-6711-4ea1-b8b1-34716cf59d96)
