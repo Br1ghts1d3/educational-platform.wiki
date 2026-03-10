@@ -1,2 +1,2 @@
 # Diagrams
-[AI_Architecture_RAG](url)
+[Diagrams section](https://github.com/Br1ghts1d3/educational-platform/wiki/Documentation)
