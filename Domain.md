@@ -127,7 +127,7 @@ CREATE TABLE identity.role_permissions (
 
 ### programs
 ```
-CREATE TABLE programs (
+CREATE TABLE academic.programs (
     id UUID PRIMARY KEY,
     tenant_id UUID NOT NULL,
     name VARCHAR(255),
@@ -135,38 +135,38 @@ CREATE TABLE programs (
     duration_semesters INT,
 
     FOREIGN KEY (tenant_id)
-    REFERENCES tenants(id)
+    REFERENCES core.tenants(id)
 );
 ```
 
 ### curriculums
 ```
-CREATE TABLE curriculums (
+CREATE TABLE academic.curriculums (
     id UUID PRIMARY KEY,
     program_id UUID,
     version INT,
     created_at TIMESTAMP,
 
     FOREIGN KEY(program_id)
-    REFERENCES programs(id)
+    REFERENCES academic.programs(id)
 );
 ```
 
 ### semesters
 ```
-CREATE TABLE semesters (
+CREATE TABLE academic.semesters (
     id UUID PRIMARY KEY,
     curriculum_id UUID,
     semester_number INT,
 
     FOREIGN KEY(curriculum_id)
-    REFERENCES curriculums(id)
+    REFERENCES academic.curriculums(id)
 );
 ```
 
 ### courses
 ```
-CREATE TABLE courses (
+CREATE TABLE academic.courses (
     id UUID PRIMARY KEY,
     tenant_id UUID,
     title VARCHAR(255),
@@ -177,33 +177,33 @@ CREATE TABLE courses (
     CHECK (credits BETWEEN 1 AND 30),
 
     FOREIGN KEY (tenant_id)
-    REFERENCES tenants(id)
+    REFERENCES core.tenants(id)
 );
 ```
 
 ### course_prerequisites
 ```
-CREATE TABLE course_prerequisites (
+CREATE TABLE academic.course_prerequisites (
     course_id UUID,
     prerequisite_course_id UUID,
 
     PRIMARY KEY(course_id, prerequisite_course_id),
 
-    FOREIGN KEY(course_id) REFERENCES courses(id),
-    FOREIGN KEY(prerequisite_course_id) REFERENCES courses(id)
+    FOREIGN KEY(course_id) REFERENCES academic.courses(id),
+    FOREIGN KEY(prerequisite_course_id) REFERENCES academic.courses(id)
 );
 ```
 
 ### semester_courses
 ```
-CREATE TABLE semester_courses (
+CREATE TABLE academic.semester_courses (
     semester_id UUID,
     course_id UUID,
 
     PRIMARY KEY(semester_id, course_id),
 
-    FOREIGN KEY(semester_id) REFERENCES semesters(id),
-    FOREIGN KEY(course_id) REFERENCES courses(id)
+    FOREIGN KEY(semester_id) REFERENCES academic.semesters(id),
+    FOREIGN KEY(course_id) REFERENCES academic.courses(id)
 );
 ```
 
