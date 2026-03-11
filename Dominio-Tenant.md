@@ -283,7 +283,7 @@ CREATE TABLE student_courses (
 );
 ```
 
-##### Stauts:
+##### Status:
 
 * ENROLLED
 * IN_PROGRESS
