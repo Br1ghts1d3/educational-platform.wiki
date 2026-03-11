@@ -1,0 +1,555 @@
+# Dominio Tenant (Multi-Tenant) tenants
+
+```
+CREATE TABLE tenants (
+    id UUID PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    domain VARCHAR(255) UNIQUE,
+    status VARCHAR(20) NOT NULL,
+    created_at TIMESTAMP NOT NULL
+);
+
+CREATE TABLE tenant_settings (
+    tenant_id UUID PRIMARY KEY,
+    timezone VARCHAR(50),
+    locale VARCHAR(20),
+    ai_enabled BOOLEAN DEFAULT TRUE,
+
+   CONSTRAINT fk_settings_tenant
+    FOREIGN KEY (tenant_id)
+    REFERENCES tenants(id)
+);
+
+CREATE TABLE tenant_domains (
+    id UUID PRIMARY KEY,
+    tenant_id UUID NOT NULL,
+    domain VARCHAR(255) UNIQUE,
+
+    CONSTRAINT fk_domain_tenant
+    FOREIGN KEY (tenant_id)
+    REFERENCES tenants(id)
+);
+
+```
+
+# Dominio Usuarios
+### users
+
+```
+CREATE TABLE users (
+    id UUID PRIMARY KEY,
+    tenant_id UUID NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    password_hash TEXT,
+    status VARCHAR(20),
+    created_at TIMESTAMP,
+
+    CONSTRAINT uq_user_email UNIQUE(email),
+
+    CONSTRAINT fk_user_tenant
+    FOREIGN KEY (tenant_id)
+    REFERENCES tenants(id)
+);
+```
+
+### profiles
+```
+CREATE TABLE profiles (
+    user_id UUID PRIMARY KEY,
+    first_name VARCHAR(100),
+    last_name VARCHAR(100),
+    avatar_url TEXT,
+
+    CONSTRAINT fk_profile_user
+    FOREIGN KEY (user_id)
+    REFERENCES users(id)
+);
+```
+
+### roles
+```
+CREATE TABLE roles (
+    id UUID PRIMARY KEY,
+    name VARCHAR(50) UNIQUE
+);
+```
+
+### user_roles
+```
+CREATE TABLE user_roles (
+    user_id UUID,
+    role_id UUID,
+
+    PRIMARY KEY (user_id, role_id),
+
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (role_id) REFERENCES roles(id)
+);
+
+```
+
+### permissions
+```
+CREATE TABLE permissions (
+    id UUID PRIMARY KEY,
+    name VARCHAR(100) UNIQUE
+);
+```
+
+### role_permissions
+```
+CREATE TABLE role_permissions (
+    role_id UUID,
+    permission_id UUID,
+
+    PRIMARY KEY(role_id, permission_id),
+
+    FOREIGN KEY(role_id) REFERENCES roles(id),
+    FOREIGN KEY(permission_id) REFERENCES permissions(id)
+);
+```
+
+# Dominio Académico
+
+### programs
+```
+CREATE TABLE programs (
+    id UUID PRIMARY KEY,
+    tenant_id UUID NOT NULL,
+    name VARCHAR(255),
+    degree_type VARCHAR(50),
+    duration_semesters INT,
+
+    FOREIGN KEY (tenant_id)
+    REFERENCES tenants(id)
+);
+```
+
+### curriculums
+```
+CREATE TABLE curriculums (
+    id UUID PRIMARY KEY,
+    program_id UUID,
+    version INT,
+    created_at TIMESTAMP,
+
+    FOREIGN KEY(program_id)
+    REFERENCES programs(id)
+);
+```
+
+### semesters
+```
+CREATE TABLE semesters (
+    id UUID PRIMARY KEY,
+    curriculum_id UUID,
+    semester_number INT,
+
+    FOREIGN KEY(curriculum_id)
+    REFERENCES curriculums(id)
+);
+```
+
+### courses
+```
+CREATE TABLE courses (
+    id UUID PRIMARY KEY,
+    tenant_id UUID,
+    title VARCHAR(255),
+    description TEXT,
+    credits INT,
+
+    CONSTRAINT chk_credits
+    CHECK (credits BETWEEN 1 AND 30),
+
+    FOREIGN KEY (tenant_id)
+    REFERENCES tenants(id)
+);
+```
+
+### course_prerequisites
+```
+CREATE TABLE course_prerequisites (
+    course_id UUID,
+    prerequisite_course_id UUID,
+
+    PRIMARY KEY(course_id, prerequisite_course_id),
+
+    FOREIGN KEY(course_id) REFERENCES courses(id),
+    FOREIGN KEY(prerequisite_course_id) REFERENCES courses(id)
+);
+```
+
+### semester_courses
+```
+CREATE TABLE semester_courses (
+    semester_id UUID,
+    course_id UUID,
+
+    PRIMARY KEY(semester_id, course_id),
+
+    FOREIGN KEY(semester_id) REFERENCES semesters(id),
+    FOREIGN KEY(course_id) REFERENCES courses(id)
+);
+```
+
+# Dominio Learning (LMS)
+
+### modules
+```
+CREATE TABLE modules (
+    id UUID PRIMARY KEY,
+    course_id UUID,
+    title VARCHAR(255),
+    order_index INT,
+
+    FOREIGN KEY(course_id)
+    REFERENCES courses(id)
+);
+```
+
+### lessons
+```
+CREATE TABLE lessons (
+    id UUID PRIMARY KEY,
+    module_id UUID,
+    title VARCHAR(255),
+    content TEXT,
+
+    FOREIGN KEY(module_id)
+    REFERENCES modules(id)
+);
+```
+
+### lesson_resources
+```
+CREATE TABLE lesson_resources (
+    id UUID PRIMARY KEY,
+    lesson_id UUID,
+    resource_type VARCHAR(50),
+    url TEXT,
+
+    FOREIGN KEY(lesson_id)
+    REFERENCES lessons(id)
+);
+```
+
+##### Tipos:
+
+* VIDEO
+* PDF
+* ARTICLE
+* LINK
+
+### lesson_progress
+```
+CREATE TABLE lesson_progress (
+    student_id UUID,
+    lesson_id UUID,
+    completed BOOLEAN,
+
+    PRIMARY KEY(student_id, lesson_id),
+
+    FOREIGN KEY(lesson_id)
+    REFERENCES lessons(id)
+);
+```
+
+# Dominio Enrollment
+
+### enrollments
+```
+CREATE TABLE enrollments (
+    id UUID PRIMARY KEY,
+    student_id UUID,
+    program_id UUID,
+    enrolled_at TIMESTAMP,
+
+    FOREIGN KEY(program_id)
+    REFERENCES programs(id)
+);
+```
+
+### student_courses
+```
+CREATE TABLE student_courses (
+    id UUID PRIMARY KEY,
+    student_id UUID,
+    course_id UUID,
+    status VARCHAR(20),
+
+    FOREIGN KEY(course_id)
+    REFERENCES courses(id)
+);
+```
+
+##### Estados:
+
+* ENROLLED
+* IN_PROGRESS
+* COMPLETED
+* FAILED
+
+
+# Dominio Evaluaciones
+
+### evaluations
+```
+CREATE TABLE evaluations (
+    id UUID PRIMARY KEY,
+    course_id UUID,
+    type VARCHAR(50),
+    created_at TIMESTAMP,
+
+    FOREIGN KEY(course_id)
+    REFERENCES courses(id)
+);
+```
+
+### questions
+```
+CREATE TABLE questions (
+    id UUID PRIMARY KEY,
+    evaluation_id UUID,
+    question_text TEXT,
+    difficulty VARCHAR(20),
+
+    FOREIGN KEY(evaluation_id)
+    REFERENCES evaluations(id)
+);
+```
+
+### question_options
+```
+CREATE TABLE question_options (
+    id UUID PRIMARY KEY,
+    question_id UUID,
+    option_text TEXT,
+    is_correct BOOLEAN,
+
+    FOREIGN KEY(question_id)
+    REFERENCES questions(id)
+);
+```
+
+### student_evaluations
+```
+CREATE TABLE student_evaluations (
+    id UUID PRIMARY KEY,
+    student_id UUID,
+    evaluation_id UUID,
+    score NUMERIC,
+    submitted_at TIMESTAMP,
+
+    FOREIGN KEY(evaluation_id)
+    REFERENCES evaluations(id)
+);
+```
+
+### answers
+```
+CREATE TABLE answers (
+    id UUID PRIMARY KEY,
+    student_evaluation_id UUID,
+    question_id UUID,
+    answer_text TEXT,
+    score NUMERIC,
+
+    CONSTRAINT uq_student_question
+    UNIQUE(student_evaluation_id, question_id),
+
+    FOREIGN KEY(student_evaluation_id)
+    REFERENCES student_evaluations(id),
+
+    FOREIGN KEY(question_id)
+    REFERENCES questions(id)
+);
+```
+
+
+# Dominio AI
+
+### ai_prompts
+```
+CREATE TABLE ai_prompts (
+    id UUID PRIMARY KEY,
+    prompt_type VARCHAR(50),
+    template TEXT
+);
+```
+
+### ai_generations
+```
+CREATE TABLE ai_generations (
+    id UUID PRIMARY KEY,
+    prompt_id UUID,
+    model VARCHAR(100),
+    input TEXT,
+    output TEXT,
+    created_at TIMESTAMP
+);
+```
+
+### embeddings
+```
+CREATE TABLE embeddings (
+    id UUID PRIMARY KEY,
+    content TEXT,
+    embedding VECTOR(1536)
+);
+```
+
+#### (Extensión pgvector)
+
+### ai_evaluations
+```
+CREATE TABLE ai_evaluations (
+    id UUID PRIMARY KEY,
+    answer_id UUID,
+    model_used VARCHAR(100),
+    evaluation TEXT,
+    score NUMERIC,
+
+    FOREIGN KEY(answer_id)
+    REFERENCES answers(id)
+);
+```
+
+# Dominio Billing (SaaS B2B)
+
+### plans
+```
+CREATE TABLE plans (
+    id UUID PRIMARY KEY,
+    name VARCHAR(100),
+    price_per_student NUMERIC
+);
+```
+
+### subscriptions
+```
+CREATE TABLE subscriptions (
+    id UUID PRIMARY KEY,
+    tenant_id UUID,
+    plan_id UUID,
+    start_date TIMESTAMP,
+
+    FOREIGN KEY(tenant_id)
+    REFERENCES tenants(id),
+
+    FOREIGN KEY(plan_id)
+    REFERENCES plans(id)
+);
+```
+
+### invoices
+```
+CREATE TABLE invoices (
+    id UUID PRIMARY KEY,
+    tenant_id UUID,
+    amount NUMERIC,
+    status VARCHAR(20),
+
+    FOREIGN KEY(tenant_id)
+    REFERENCES tenants(id)
+);
+```
+
+### payments
+```
+CREATE TABLE payments (
+    id UUID PRIMARY KEY,
+    invoice_id UUID,
+    provider VARCHAR(50),
+    status VARCHAR(20),
+
+    FOREIGN KEY(invoice_id)
+    REFERENCES invoices(id)
+);
+```
+
+
+# Dominio Analytics
+
+### student_metrics
+```
+CREATE TABLE student_metrics (
+    student_id UUID,
+    engagement_score NUMERIC,
+    last_active TIMESTAMP,
+
+    PRIMARY KEY(student_id)
+);
+```
+
+### course_metrics
+```
+CREATE TABLE course_metrics (
+    course_id UUID,
+    completion_rate NUMERIC,
+
+    PRIMARY KEY(course_id)
+);
+```
+
+### evaluation_metrics
+```
+CREATE TABLE evaluation_metrics (
+    evaluation_id UUID,
+    avg_score NUMERIC,
+
+    PRIMARY KEY(evaluation_id)
+);
+```
+
+# Dominio Seguridad
+
+### audit_logs
+```
+CREATE TABLE audit_logs (
+    id UUID PRIMARY KEY,
+    user_id UUID,
+    action TEXT,
+    created_at TIMESTAMP
+);
+```
+
+### login_history
+```
+CREATE TABLE login_history (
+    id UUID PRIMARY KEY,
+    user_id UUID,
+    ip_address TEXT,
+    login_at TIMESTAMP
+);
+```
+
+# Row Level Security
+
+## Activar aislamiento por tenant.
+```
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+```
+
+## Policy:
+```
+CREATE POLICY tenant_policy
+ON users
+USING (tenant_id = current_setting('app.tenant_id')::UUID);
+```
+
+# Índices
+
+```
+CREATE INDEX idx_users_tenant
+ON users(tenant_id);
+
+CREATE INDEX idx_courses_tenant
+ON courses(tenant_id);
+
+CREATE INDEX idx_questions_eval
+ON questions(evaluation_id);
+
+CREATE INDEX idx_answers_eval
+ON answers(student_evaluation_id);
+```
