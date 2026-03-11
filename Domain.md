@@ -47,10 +47,10 @@ CREATE TABLE core.tenant_domains (
 ```
 
 # USERS DOMAIN
-### users
+### identity
 
 ```
-CREATE TABLE users (
+CREATE TABLE identity.users (
     id UUID PRIMARY KEY,
     tenant_id UUID NOT NULL,
     email VARCHAR(255) NOT NULL,
@@ -62,13 +62,13 @@ CREATE TABLE users (
 
     CONSTRAINT fk_user_tenant
     FOREIGN KEY (tenant_id)
-    REFERENCES tenants(id)
+    REFERENCES core.tenants(id)
 );
 ```
 
 ### profiles
 ```
-CREATE TABLE profiles (
+CREATE TABLE identity.profiles (
     user_id UUID PRIMARY KEY,
     first_name VARCHAR(100),
     last_name VARCHAR(100),
@@ -76,13 +76,13 @@ CREATE TABLE profiles (
 
     CONSTRAINT fk_profile_user
     FOREIGN KEY (user_id)
-    REFERENCES users(id)
+    REFERENCES identity.users(id)
 );
 ```
 
 ### roles
 ```
-CREATE TABLE roles (
+CREATE TABLE identity.roles (
     id UUID PRIMARY KEY,
     name VARCHAR(50) UNIQUE
 );
@@ -90,21 +90,21 @@ CREATE TABLE roles (
 
 ### user_roles
 ```
-CREATE TABLE user_roles (
+CREATE TABLE identity.user_roles (
     user_id UUID,
     role_id UUID,
 
     PRIMARY KEY (user_id, role_id),
 
-    FOREIGN KEY (user_id) REFERENCES users(id),
-    FOREIGN KEY (role_id) REFERENCES roles(id)
+    FOREIGN KEY (user_id) REFERENCES identity.users(id),
+    FOREIGN KEY (role_id) REFERENCES identity.roles(id)
 );
 
 ```
 
 ### permissions
 ```
-CREATE TABLE permissions (
+CREATE TABLE identity.permissions (
     id UUID PRIMARY KEY,
     name VARCHAR(100) UNIQUE
 );
@@ -112,14 +112,14 @@ CREATE TABLE permissions (
 
 ### role_permissions
 ```
-CREATE TABLE role_permissions (
+CREATE TABLE identity.role_permissions (
     role_id UUID,
     permission_id UUID,
 
     PRIMARY KEY(role_id, permission_id),
 
-    FOREIGN KEY(role_id) REFERENCES roles(id),
-    FOREIGN KEY(permission_id) REFERENCES permissions(id)
+    FOREIGN KEY(role_id) REFERENCES identity.roles(id),
+    FOREIGN KEY(permission_id) REFERENCES identity.permissions(id)
 );
 ```
 
