@@ -32,7 +32,7 @@ CREATE TABLE tenant_domains (
 
 ```
 
-# Dominio Usuarios
+# USERS DOMAIN
 ### users
 
 ```
@@ -109,7 +109,7 @@ CREATE TABLE role_permissions (
 );
 ```
 
-# Dominio Académico
+# ACADEMIC DOMAIN
 
 ### programs
 ```
@@ -193,7 +193,7 @@ CREATE TABLE semester_courses (
 );
 ```
 
-# Dominio Learning (LMS)
+# LEARNING DOMAIN (LMS)
 
 ### modules
 ```
@@ -255,7 +255,7 @@ CREATE TABLE lesson_progress (
 );
 ```
 
-# Dominio Enrollment
+# ENROLLMENT DOMAIN
 
 ### enrollments
 ```
@@ -291,7 +291,7 @@ CREATE TABLE student_courses (
 * FAILED
 
 
-# Dominio Evaluaciones
+# DOMAIN EVALUATION
 
 ### evaluations
 ```
@@ -367,7 +367,7 @@ CREATE TABLE answers (
 ```
 
 
-# Dominio AI
+# AI DOMAIN
 
 ### ai_prompts
 ```
@@ -399,7 +399,7 @@ CREATE TABLE embeddings (
 );
 ```
 
-#### (Extensión pgvector)
+#### (EXTENSION PGVECTOR)
 
 ### ai_evaluations
 ```
@@ -415,7 +415,7 @@ CREATE TABLE ai_evaluations (
 );
 ```
 
-# Dominio Billing (SaaS B2B)
+# BILLING DOMAIN (SaaS B2B)
 
 ### plans
 ```
@@ -469,7 +469,7 @@ CREATE TABLE payments (
 ```
 
 
-# Dominio Analytics
+# ANALYTICS DOMAIN
 
 ### student_metrics
 ```
@@ -524,9 +524,9 @@ CREATE TABLE login_history (
 );
 ```
 
-# Row Level Security
+# ROW LEVEL SECURITY
 
-## Activar aislamiento por tenant.
+## ACTIVATE ISOLATION BY TENANT
 ```
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ```
@@ -538,7 +538,7 @@ ON users
 USING (tenant_id = current_setting('app.tenant_id')::UUID);
 ```
 
-# Índices
+# INDEXES
 
 ```
 CREATE INDEX idx_users_tenant
