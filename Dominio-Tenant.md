@@ -234,7 +234,7 @@ CREATE TABLE lesson_resources (
 );
 ```
 
-##### Tipos:
+##### Types:
 
 * VIDEO
 * PDF
@@ -283,7 +283,7 @@ CREATE TABLE student_courses (
 );
 ```
 
-##### Estados:
+##### Stauts:
 
 * ENROLLED
 * IN_PROGRESS
