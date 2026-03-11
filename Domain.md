@@ -1,4 +1,4 @@
-# Dominio Tenant (Multi-Tenant) tenants
+# Multi-Tenant Domain
 
 ```
 CREATE TABLE tenants (
