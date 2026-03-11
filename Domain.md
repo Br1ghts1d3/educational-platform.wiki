@@ -291,7 +291,7 @@ CREATE TABLE student_courses (
 * FAILED
 
 
-# DOMAIN EVALUATION
+# EVALUATION DOMAIN
 
 ### evaluations
 ```
