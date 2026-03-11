@@ -502,7 +502,7 @@ CREATE TABLE evaluation_metrics (
 );
 ```
 
-# Dominio Seguridad
+# SECURITY DOMAIN
 
 ### audit_logs
 ```
