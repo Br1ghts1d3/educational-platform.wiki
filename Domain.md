@@ -1,7 +1,21 @@
 # Multi-Tenant Domain
 
+# DOMAINS
 ```
-CREATE TABLE tenants (
+CREATE SCHEMA core;
+CREATE SCHEMA identity;
+CREATE SCHEMA academic;
+CREATE SCHEMA learning;
+CREATE SCHEMA evaluation;
+CREATE SCHEMA ai;
+CREATE SCHEMA billing;
+CREATE SCHEMA analytics;
+CREATE SCHEMA security;
+```
+
+
+```
+CREATE TABLE core.tenants (
     id UUID PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
     domain VARCHAR(255) UNIQUE,
@@ -9,7 +23,7 @@ CREATE TABLE tenants (
     created_at TIMESTAMP NOT NULL
 );
 
-CREATE TABLE tenant_settings (
+CREATE TABLE core.tenant_settings (
     tenant_id UUID PRIMARY KEY,
     timezone VARCHAR(50),
     locale VARCHAR(20),
@@ -20,7 +34,7 @@ CREATE TABLE tenant_settings (
     REFERENCES tenants(id)
 );
 
-CREATE TABLE tenant_domains (
+CREATE TABLE core.tenant_domains (
     id UUID PRIMARY KEY,
     tenant_id UUID NOT NULL,
     domain VARCHAR(255) UNIQUE,
