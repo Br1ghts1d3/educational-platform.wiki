@@ -7,6 +7,7 @@ CREATE SCHEMA identity;
 CREATE SCHEMA academic;
 CREATE SCHEMA learning;
 CREATE SCHEMA evaluation;
+CREATE SCHEMA enrollment;
 CREATE SCHEMA ai;
 CREATE SCHEMA billing;
 CREATE SCHEMA analytics;
@@ -211,40 +212,40 @@ CREATE TABLE academic.semester_courses (
 
 ### modules
 ```
-CREATE TABLE modules (
+CREATE TABLE learning.modules (
     id UUID PRIMARY KEY,
     course_id UUID,
     title VARCHAR(255),
     order_index INT,
 
     FOREIGN KEY(course_id)
-    REFERENCES courses(id)
+    REFERENCES academic.courses(id)
 );
 ```
 
 ### lessons
 ```
-CREATE TABLE lessons (
+CREATE TABLE learning.lessons (
     id UUID PRIMARY KEY,
     module_id UUID,
     title VARCHAR(255),
     content TEXT,
 
     FOREIGN KEY(module_id)
-    REFERENCES modules(id)
+    REFERENCES learning.modules(id)
 );
 ```
 
 ### lesson_resources
 ```
-CREATE TABLE lesson_resources (
+CREATE TABLE learning.lesson_resources (
     id UUID PRIMARY KEY,
     lesson_id UUID,
     resource_type VARCHAR(50),
     url TEXT,
 
     FOREIGN KEY(lesson_id)
-    REFERENCES lessons(id)
+    REFERENCES learning.lessons(id)
 );
 ```
 
@@ -257,7 +258,7 @@ CREATE TABLE lesson_resources (
 
 ### lesson_progress
 ```
-CREATE TABLE lesson_progress (
+CREATE TABLE learning.lesson_progress (
     student_id UUID,
     lesson_id UUID,
     completed BOOLEAN,
@@ -265,7 +266,7 @@ CREATE TABLE lesson_progress (
     PRIMARY KEY(student_id, lesson_id),
 
     FOREIGN KEY(lesson_id)
-    REFERENCES lessons(id)
+    REFERENCES learning.lessons(id)
 );
 ```
 
@@ -273,27 +274,75 @@ CREATE TABLE lesson_progress (
 
 ### enrollments
 ```
-CREATE TABLE enrollments (
-    id UUID PRIMARY KEY,
-    student_id UUID,
-    program_id UUID,
-    enrolled_at TIMESTAMP,
+CREATE TABLE enrollment.enrollments (
 
-    FOREIGN KEY(program_id)
-    REFERENCES programs(id)
+    id UUID PRIMARY KEY,
+
+    tenant_id UUID NOT NULL,
+    student_id UUID NOT NULL,
+    program_id UUID NOT NULL,
+
+    enrollment_date TIMESTAMP NOT NULL,
+
+    status VARCHAR(20) NOT NULL,
+
+    CONSTRAINT fk_enrollment_program
+    FOREIGN KEY (program_id)
+    REFERENCES academic.programs(id),
+
+    CONSTRAINT chk_enrollment_status
+    CHECK (status IN ('ACTIVE','SUSPENDED','GRADUATED','CANCELLED'))
+);
+```
+
+### program_cohorts
+```
+CREATE TABLE enrollment.program_cohorts (
+
+    id UUID PRIMARY KEY,
+
+    program_id UUID NOT NULL,
+
+    name VARCHAR(100),
+
+    start_date DATE,
+    end_date DATE,
+
+    FOREIGN KEY (program_id)
+    REFERENCES academic.programs(id)
+);
+```
+
+### student_cohorts
+```
+CREATE TABLE enrollment.student_cohorts (
+
+    student_id UUID,
+    cohort_id UUID,
+
+    PRIMARY KEY(student_id, cohort_id),
+
+    FOREIGN KEY(cohort_id)
+    REFERENCES enrollment.program_cohorts(id)
 );
 ```
 
 ### student_courses
 ```
-CREATE TABLE student_courses (
+CREATE TABLE enrollment.student_courses (
+
     id UUID PRIMARY KEY,
-    student_id UUID,
-    course_id UUID,
+
+    student_id UUID NOT NULL,
+    course_id UUID NOT NULL,
+
     status VARCHAR(20),
 
+    enrolled_at TIMESTAMP,
+
+    CONSTRAINT fk_student_course
     FOREIGN KEY(course_id)
-    REFERENCES courses(id)
+    REFERENCES academic.courses(id)
 );
 ```
 
@@ -304,51 +353,115 @@ CREATE TABLE student_courses (
 * COMPLETED
 * FAILED
 
+### student_course_attempts
+```
+CREATE TABLE enrollment.student_course_attempts (
+
+    id UUID PRIMARY KEY,
+
+    student_course_id UUID,
+
+    attempt_number INT,
+
+    final_grade NUMERIC,
+
+    passed BOOLEAN,
+
+    FOREIGN KEY(student_course_id)
+    REFERENCES enrollment.student_courses(id)
+);
+```
+
+### transcripts
+```
+CREATE TABLE enrollment.transcripts (
+
+    id UUID PRIMARY KEY,
+
+    student_id UUID,
+    course_id UUID,
+
+    final_grade NUMERIC,
+
+    passed BOOLEAN,
+
+    completed_at TIMESTAMP
+);
+```
+
+### certificates
+```
+CREATE TABLE enrollment.certificates (
+
+    id UUID PRIMARY KEY,
+
+    student_id UUID,
+    program_id UUID,
+
+    issued_at TIMESTAMP,
+
+    certificate_url TEXT
+);
+```
+
+### student_status_history
+```
+CREATE TABLE enrollment.student_status_history (
+
+    id UUID PRIMARY KEY,
+
+    student_id UUID,
+
+    status VARCHAR(20),
+
+    changed_at TIMESTAMP
+);
+```
 
 # EVALUATION DOMAIN
 
 ### evaluations
 ```
-CREATE TABLE evaluations (
+CREATE TABLE evaluation.evaluations (
     id UUID PRIMARY KEY,
     course_id UUID,
     type VARCHAR(50),
     created_at TIMESTAMP,
 
     FOREIGN KEY(course_id)
-    REFERENCES courses(id)
+    REFERENCES academic.courses(id)
 );
 ```
 
 ### questions
 ```
-CREATE TABLE questions (
+CREATE TABLE evaluation.questions (
     id UUID PRIMARY KEY,
     evaluation_id UUID,
     question_text TEXT,
     difficulty VARCHAR(20),
 
     FOREIGN KEY(evaluation_id)
-    REFERENCES evaluations(id)
+    REFERENCES evaluation.evaluations(id)
 );
 ```
 
 ### question_options
 ```
-CREATE TABLE question_options (
+CREATE TABLE evaluation.question_options (
     id UUID PRIMARY KEY,
     question_id UUID,
     option_text TEXT,
     is_correct BOOLEAN,
 
     FOREIGN KEY(question_id)
-    REFERENCES questions(id)
+    REFERENCES evaluation.questions(id)
 );
 ```
 
 ### student_evaluations
 ```
-CREATE TABLE student_evaluations (
+CREATE TABLE evaluation.student_evaluations (
     id UUID PRIMARY KEY,
     student_id UUID,
     evaluation_id UUID,
@@ -356,13 +469,13 @@ CREATE TABLE student_evaluations (
     submitted_at TIMESTAMP,
 
     FOREIGN KEY(evaluation_id)
-    REFERENCES evaluations(id)
+    REFERENCES evaluation.evaluations(id)
 );
 ```
 
 ### answers
 ```
-CREATE TABLE answers (
+CREATE TABLE evaluation.answers (
     id UUID PRIMARY KEY,
     student_evaluation_id UUID,
     question_id UUID,
@@ -376,7 +489,7 @@ CREATE TABLE answers (
     REFERENCES student_evaluations(id),
 
     FOREIGN KEY(question_id)
-    REFERENCES questions(id)
+    REFERENCES evaluation.questions(id)
 );
 ```
 
@@ -385,7 +498,7 @@ CREATE TABLE answers (
 
 ### ai_prompts
 ```
-CREATE TABLE ai_prompts (
+CREATE TABLE ai.prompts (
     id UUID PRIMARY KEY,
     prompt_type VARCHAR(50),
     template TEXT
@@ -394,7 +507,7 @@ CREATE TABLE ai_prompts (
 
 ### ai_generations
 ```
-CREATE TABLE ai_generations (
+CREATE TABLE ai.generations (
     id UUID PRIMARY KEY,
     prompt_id UUID,
     model VARCHAR(100),
@@ -406,7 +519,7 @@ CREATE TABLE ai_generations (
 
 ### embeddings
 ```
-CREATE TABLE embeddings (
+CREATE TABLE ai.embeddings (
     id UUID PRIMARY KEY,
     content TEXT,
     embedding VECTOR(1536)
@@ -417,7 +530,7 @@ CREATE TABLE embeddings (
 
 ### ai_evaluations
 ```
-CREATE TABLE ai_evaluations (
+CREATE TABLE ai.evaluations (
     id UUID PRIMARY KEY,
     answer_id UUID,
     model_used VARCHAR(100),
@@ -425,7 +538,7 @@ CREATE TABLE ai_evaluations (
     score NUMERIC,
 
     FOREIGN KEY(answer_id)
-    REFERENCES answers(id)
+    REFERENCES evaluation.answers(id)
 );
 ```
 
@@ -433,7 +546,7 @@ CREATE TABLE ai_evaluations (
 
 ### plans
 ```
-CREATE TABLE plans (
+CREATE TABLE billing.plans (
     id UUID PRIMARY KEY,
     name VARCHAR(100),
     price_per_student NUMERIC
@@ -442,43 +555,43 @@ CREATE TABLE plans (
 
 ### subscriptions
 ```
-CREATE TABLE subscriptions (
+CREATE TABLE billing.subscriptions (
     id UUID PRIMARY KEY,
     tenant_id UUID,
     plan_id UUID,
     start_date TIMESTAMP,
 
     FOREIGN KEY(tenant_id)
-    REFERENCES tenants(id),
+    REFERENCES core.tenants(id),
 
     FOREIGN KEY(plan_id)
-    REFERENCES plans(id)
+    REFERENCES billing.plans(id)
 );
 ```
 
 ### invoices
 ```
-CREATE TABLE invoices (
+CREATE TABLE billing.invoices (
     id UUID PRIMARY KEY,
     tenant_id UUID,
     amount NUMERIC,
     status VARCHAR(20),
 
     FOREIGN KEY(tenant_id)
-    REFERENCES tenants(id)
+    REFERENCES core.tenants(id)
 );
 ```
 
 ### payments
 ```
-CREATE TABLE payments (
+CREATE TABLE billing.payments (
     id UUID PRIMARY KEY,
     invoice_id UUID,
     provider VARCHAR(50),
     status VARCHAR(20),
 
     FOREIGN KEY(invoice_id)
-    REFERENCES invoices(id)
+    REFERENCES billing.invoices(id)
 );
 ```
 
@@ -487,7 +600,7 @@ CREATE TABLE payments (
 
 ### student_metrics
 ```
-CREATE TABLE student_metrics (
+CREATE TABLE analytics.student_metrics (
     student_id UUID,
     engagement_score NUMERIC,
     last_active TIMESTAMP,
@@ -498,7 +611,7 @@ CREATE TABLE student_metrics (
 
 ### course_metrics
 ```
-CREATE TABLE course_metrics (
+CREATE TABLE analytics.course_metrics (
     course_id UUID,
     completion_rate NUMERIC,
 
@@ -508,7 +621,7 @@ CREATE TABLE course_metrics (
 
 ### evaluation_metrics
 ```
-CREATE TABLE evaluation_metrics (
+CREATE TABLE analytics.evaluation_metrics (
     evaluation_id UUID,
     avg_score NUMERIC,
 
@@ -520,7 +633,7 @@ CREATE TABLE evaluation_metrics (
 
 ### audit_logs
 ```
-CREATE TABLE audit_logs (
+CREATE TABLE analytics.audit_logs (
     id UUID PRIMARY KEY,
     user_id UUID,
     action TEXT,
@@ -530,7 +643,7 @@ CREATE TABLE audit_logs (
 
 ### login_history
 ```
-CREATE TABLE login_history (
+CREATE TABLE analytics.login_history (
     id UUID PRIMARY KEY,
     user_id UUID,
     ip_address TEXT,
@@ -542,28 +655,37 @@ CREATE TABLE login_history (
 
 ## ACTIVATE ISOLATION BY TENANT
 ```
-ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE identity.users ENABLE ROW LEVEL SECURITY;
 ```
 
 ## Policy:
 ```
 CREATE POLICY tenant_policy
-ON users
-USING (tenant_id = current_setting('app.tenant_id')::UUID);
+ON identity.users
+USING (core.tenant_id = current_setting('app.tenant_id')::UUID);
 ```
 
 # INDEXES
 
 ```
 CREATE INDEX idx_users_tenant
-ON users(tenant_id);
+ON identity.users(tenant_id);
 
 CREATE INDEX idx_courses_tenant
-ON courses(tenant_id);
+ON academic.courses(tenant_id);
 
 CREATE INDEX idx_questions_eval
-ON questions(evaluation_id);
+ON evaluation.questions(evaluation_id);
 
 CREATE INDEX idx_answers_eval
-ON answers(student_evaluation_id);
+ON evaluation.answers(student_evaluation_id);
+
+CREATE INDEX idx_enrollment_student
+ON enrollment.enrollments(student_id);
+
+CREATE INDEX idx_student_course
+ON enrollment.student_courses(student_id);
+
+CREATE INDEX idx_transcript_student
+ON enrollment.transcripts(student_id);
 ```
